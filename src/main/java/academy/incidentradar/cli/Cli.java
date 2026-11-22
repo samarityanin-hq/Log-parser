@@ -1,8 +1,7 @@
 package academy.incidentradar.cli;
 
-import academy.incidentradar.parser.LogParser;
+import academy.incidentradar.readers.Reader;
 import academy.incidentradar.source.InputSource;
-import academy.incidentradar.statistics.LogStatistic;
 import academy.incidentradar.validation.ReportFormat;
 import academy.incidentradar.validation.UsageException;
 import academy.incidentradar.validation.Validator;
@@ -10,7 +9,10 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -21,8 +23,9 @@ public class Cli implements Callable<Integer> {
     @Option(
             names = {"-p", "--path"},
             description = "Файл, glob-маска или URL",
-            required = true)
-    private String path = "";
+            required = true,
+            arity = "1...*")
+    private List<String> paths = new ArrayList<>();
 
     @Option(
             names = {"-f", "--output-format"},
@@ -40,19 +43,24 @@ public class Cli implements Callable<Integer> {
     @Option(names = "--to", description = "конец границы yyyy-MM-dd", required = false)
     private @Nullable LocalDate to;
 
+    private List<InputSource> sources = new ArrayList<>();
+
     @Override
     public Integer call() {
         Path out = outPath != null ? outPath : Path.of("report." + reportFormat.getExtension());
 
-        InputSource source;
-
         try {
-            source = InputSource.parse(path);
             Validator.validateOutput(out, reportFormat);
             Validator.validateBorders(from, to);
+            for (String p : paths) {
+                sources.add(InputSource.parse(p));
+            }
 
-            LogStatistic statistic = LogParser.parse(source, from, to);
-            System.out.println(statistic);
+            for (InputSource s : sources) {
+                try (Stream<String> lines = Reader.getStream(s)) { // Заглушка чтения потока
+                    lines.forEach(System.out::println);
+                }
+            }
 
             return 0;
 
