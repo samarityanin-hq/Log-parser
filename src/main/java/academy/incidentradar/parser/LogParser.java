@@ -3,7 +3,7 @@ package academy.incidentradar.parser;
 import academy.incidentradar.readers.Reader;
 import academy.incidentradar.source.InputSource;
 import academy.incidentradar.statistics.IntermediateResult;
-import academy.incidentradar.statistics.StatCollector;
+import academy.incidentradar.statistics.StatAccumulator;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -40,12 +40,12 @@ public final class LogParser {
         try (Stream<LogRecord> logs = LogParser.toRecordStream(Reader.getStream(source))) {
             return logs.filter(FilterPredicate.timeFilter(f, t))
                     .collect(Collector.of(
-                            StatCollector::new,
-                            StatCollector::accept,
+                            StatAccumulator::new,
+                            StatAccumulator::accept,
                             (l, r) -> { // заглушка обработки параллельного потока
                                 throw new UnsupportedOperationException("Параллельная обработка не поддерживается");
                             },
-                            StatCollector::toIntermediateResult));
+                            StatAccumulator::toIntermediateResult));
         }
     }
 

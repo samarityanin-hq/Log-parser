@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import academy.incidentradar.parser.LogRecord;
 import academy.incidentradar.statistics.LogStatistic;
+import academy.incidentradar.statistics.StatAccumulator;
 import academy.incidentradar.statistics.StatCalculator;
-import academy.incidentradar.statistics.StatCollector;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -145,7 +145,7 @@ class StatisticsTest {
     }
 
     private static LogStatistic statistic(LogRecord... records) {
-        StatCollector collector = new StatCollector();
+        StatAccumulator collector = new StatAccumulator();
         for (LogRecord record : records) {
             collector.accept(record);
         }

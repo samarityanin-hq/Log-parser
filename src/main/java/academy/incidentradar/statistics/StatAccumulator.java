@@ -6,7 +6,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 // Коллектор для обработки в потоке (Collector.of(...))
-public class StatCollector {
+public class StatAccumulator {
     private long totalRequests;
     private final Map<Integer, Integer> codesDistribution = new HashMap<>();
     private final Map<String, Integer> resources = new HashMap<>();

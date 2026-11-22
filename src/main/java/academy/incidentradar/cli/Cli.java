@@ -1,15 +1,13 @@
 package academy.incidentradar.cli;
 
-import academy.incidentradar.parser.LogParser;
-import academy.incidentradar.source.InputSource;
-import academy.incidentradar.statistics.IntermediateResult;
+import academy.incidentradar.service.IncidentRadarService;
 import academy.incidentradar.statistics.LogStatistic;
-import academy.incidentradar.statistics.StatCalculator;
 import academy.incidentradar.validation.ReportFormat;
 import academy.incidentradar.validation.UsageException;
 import academy.incidentradar.validation.Validator;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -45,20 +43,17 @@ public class Cli implements Callable<Integer> {
     @Option(names = "--to", description = "конец границы yyyy-MM-dd", required = false)
     private @Nullable LocalDate to;
 
-    private List<InputSource> sources = new ArrayList<>();
-
     @Override
     public Integer call() {
-        Path out = outPath != null ? outPath : Path.of("report." + reportFormat.getExtension());
-
         try {
+            Path out = outPath != null ? outPath : Path.of("report." + reportFormat.getExtension());
             Validator.validateOutput(out, reportFormat);
             Validator.validateBorders(from, to);
-            LogStatistic statistic = StatCalculator.toReport(collect());
+            LogStatistic statistic = IncidentRadarService.analyze(paths, from, to);
             System.out.println(statistic);
             return 0;
 
-        } catch (UsageException e) {
+        } catch (UsageException | InvalidPathException e) {
             System.err.println(e.getMessage());
             return 2;
         } catch (IOException | UncheckedIOException e) {
@@ -68,17 +63,5 @@ public class Cli implements Callable<Integer> {
             Thread.currentThread().interrupt();
             return 1;
         }
-    }
-
-    private List<IntermediateResult> collect() throws IOException, InterruptedException {
-        List<IntermediateResult> results = new ArrayList<>();
-        for (String p : paths) {
-            sources.add(InputSource.parse(p));
-        }
-
-        for (InputSource s : sources) {
-            results.add(LogParser.parse(s, from, to));
-        }
-        return results;
     }
 }

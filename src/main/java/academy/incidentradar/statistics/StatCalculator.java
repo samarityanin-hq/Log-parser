@@ -1,5 +1,7 @@
 package academy.incidentradar.statistics;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,8 +18,12 @@ public final class StatCalculator {
 
     public static LogStatistic toReport(List<IntermediateResult> logs) {
         IntermediateResult result = toResult(logs);
-        double averageResponseSize = (double) result.totalResponseSize() / result.totalRequests();
         long totalReq = result.totalRequests();
+        double average = totalReq == 0
+                ? 0.0
+                : BigDecimal.valueOf((double) result.totalResponseSize() / totalReq)
+                        .setScale(2, RoundingMode.HALF_UP)
+                        .doubleValue();
 
         LinkedHashMap<Integer, Integer> sortedCodes = result.codesDistribution().entrySet().stream()
                 .sorted(Map.Entry.<Integer, Integer>comparingByValue().reversed())
@@ -27,7 +33,7 @@ public final class StatCalculator {
                 totalReq,
                 sortedCodes,
                 calculateTopResources(result.topResources()),
-                Math.round(averageResponseSize * 100.0) / 100.0,
+                average,
                 result.maxResponseSize(),
                 calculateP95(result.sizes(), totalReq));
     }
