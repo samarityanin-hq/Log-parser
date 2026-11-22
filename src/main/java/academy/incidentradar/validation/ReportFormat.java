@@ -2,7 +2,8 @@ package academy.incidentradar.validation;
 
 public enum ReportFormat {
     JSON("json"),
-    MARKDOWN("md");
+    MARKDOWN("md"),
+    ADOC("adoc");
 
     private final String extension;
 
@@ -21,6 +22,7 @@ public enum ReportFormat {
         return switch (ext) {
             case "json" -> JSON;
             case "md" -> MARKDOWN;
+            case "adoc" -> ADOC;
             default -> throw new UsageException("Неизвестный формат файла: " + ext);
         };
     }

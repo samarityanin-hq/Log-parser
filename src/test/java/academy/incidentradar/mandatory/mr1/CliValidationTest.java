@@ -28,7 +28,7 @@ class CliValidationTest {
         var result = CliRunner.run("-p", "file.log", "-f", format);
 
         assertThat(result.exitCode()).isEqualTo(2);
-        assertThat(result.stderr()).contains("expected one of [JSON, MARKDOWN]");
+        assertThat(result.stderr()).contains("expected one of [JSON, MARKDOWN, ADOC]");
     }
 
     @Test

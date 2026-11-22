@@ -1,7 +1,10 @@
 package academy.incidentradar.cli;
 
-import academy.incidentradar.readers.Reader;
+import academy.incidentradar.parser.LogParser;
 import academy.incidentradar.source.InputSource;
+import academy.incidentradar.statistics.IntermediateResult;
+import academy.incidentradar.statistics.LogStatistic;
+import academy.incidentradar.statistics.StatCalculator;
 import academy.incidentradar.validation.ReportFormat;
 import academy.incidentradar.validation.UsageException;
 import academy.incidentradar.validation.Validator;
@@ -12,7 +15,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -24,7 +26,7 @@ public class Cli implements Callable<Integer> {
             names = {"-p", "--path"},
             description = "Файл, glob-маска или URL",
             required = true,
-            arity = "1...*")
+            arity = "1..*")
     private List<String> paths = new ArrayList<>();
 
     @Option(
@@ -52,16 +54,8 @@ public class Cli implements Callable<Integer> {
         try {
             Validator.validateOutput(out, reportFormat);
             Validator.validateBorders(from, to);
-            for (String p : paths) {
-                sources.add(InputSource.parse(p));
-            }
-
-            for (InputSource s : sources) {
-                try (Stream<String> lines = Reader.getStream(s)) { // Заглушка чтения потока
-                    lines.forEach(System.out::println);
-                }
-            }
-
+            LogStatistic statistic = StatCalculator.toReport(collect());
+            System.out.println(statistic);
             return 0;
 
         } catch (UsageException e) {
@@ -74,5 +68,17 @@ public class Cli implements Callable<Integer> {
             Thread.currentThread().interrupt();
             return 1;
         }
+    }
+
+    private List<IntermediateResult> collect() throws IOException, InterruptedException {
+        List<IntermediateResult> results = new ArrayList<>();
+        for (String p : paths) {
+            sources.add(InputSource.parse(p));
+        }
+
+        for (InputSource s : sources) {
+            results.add(LogParser.parse(s, from, to));
+        }
+        return results;
     }
 }

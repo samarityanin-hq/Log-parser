@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
-public class FilterPredicate {
+public final class FilterPredicate {
     private FilterPredicate() {}
 
     public static Predicate<LogRecord> timeFilter(@Nullable LocalDate from, @Nullable LocalDate to) {

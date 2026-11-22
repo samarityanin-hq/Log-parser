@@ -21,8 +21,4 @@ public enum InputFormat {
             default -> throw new UsageException("Неизвестный формат входного файла: " + ext);
         };
     }
-
-    public String getExtension() {
-        return extension;
-    }
 }
