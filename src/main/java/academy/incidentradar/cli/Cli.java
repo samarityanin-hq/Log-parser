@@ -1,7 +1,8 @@
 package academy.incidentradar.cli;
 
-import academy.incidentradar.readers.Reader;
+import academy.incidentradar.parser.LogParser;
 import academy.incidentradar.source.InputSource;
+import academy.incidentradar.statistics.LogStatistic;
 import academy.incidentradar.validation.ReportFormat;
 import academy.incidentradar.validation.UsageException;
 import academy.incidentradar.validation.Validator;
@@ -10,7 +11,6 @@ import java.io.UncheckedIOException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.concurrent.Callable;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -45,13 +45,15 @@ public class Cli implements Callable<Integer> {
         Path out = outPath != null ? outPath : Path.of("report." + reportFormat.getExtension());
 
         InputSource source;
+
         try {
             source = InputSource.parse(path);
             Validator.validateOutput(out, reportFormat);
             Validator.validateBorders(from, to);
-            try (Stream<String> lines = Reader.getStream(source)) { // Заглушка чтения потока
-                lines.forEach(l -> {});
-            }
+
+            LogStatistic statistic = LogParser.parse(source, from, to);
+            System.out.println(statistic);
+
             return 0;
 
         } catch (UsageException e) {
