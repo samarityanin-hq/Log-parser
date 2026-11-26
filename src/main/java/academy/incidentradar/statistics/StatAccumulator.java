@@ -10,6 +10,7 @@ public class StatAccumulator {
     private long totalRequests;
     private final Map<Integer, Integer> codesDistribution = new HashMap<>();
     private final Map<String, Integer> resources = new HashMap<>();
+    private final Map<String, Integer> uniqueProtocols = new HashMap<>();
     private long totalResponseSize;
     private long maxResponseSize;
     private long[] sizes = new long[1024];
@@ -29,6 +30,7 @@ public class StatAccumulator {
 
         codesDistribution.merge(record.status(), 1, Integer::sum);
         resources.merge(record.resource(), 1, Integer::sum);
+        uniqueProtocols.merge(record.protocol(), 1, Integer::sum);
     }
 
     public IntermediateResult toIntermediateResult() {

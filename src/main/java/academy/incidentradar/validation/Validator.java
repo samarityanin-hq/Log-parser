@@ -1,5 +1,7 @@
 package academy.incidentradar.validation;
 
+import academy.incidentradar.report.ReportFormat;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
@@ -12,8 +14,11 @@ public final class Validator {
         if (path == null) {
             return;
         }
+        if (Files.exists(path)) {
+            throw new UsageException("Файл уже существует");
+        }
         String name = path.getFileName().toString().toLowerCase();
-        ReportFormat.parse(path.toString());
+        ReportFormat.checkFormat(path.toString());
         if (!name.endsWith("." + format.getExtension())) {
             throw new UsageException("Расширение отчета не совпадает с форматом");
         }

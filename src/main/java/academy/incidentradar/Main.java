@@ -8,7 +8,7 @@ public final class Main {
     private Main() {}
 
     public static void main(String[] args) {
-        CommandLine cli = new CommandLine(new Cli());
+        CommandLine cli = new CommandLine(new Cli(System.out, System.err));
         cli.setCaseInsensitiveEnumValuesAllowed(true);
 
         int exitCode = cli.execute(args);

@@ -1,11 +1,13 @@
 package academy.incidentradar.cli;
 
+import academy.incidentradar.report.Report;
+import academy.incidentradar.report.ReportFormat;
 import academy.incidentradar.service.IncidentRadarService;
-import academy.incidentradar.statistics.LogStatistic;
-import academy.incidentradar.validation.ReportFormat;
 import academy.incidentradar.validation.UsageException;
 import academy.incidentradar.validation.Validator;
+import java.io.File;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -34,7 +36,7 @@ public class Cli implements Callable<Integer> {
 
     @Option(
             names = {"-o", "--output-path"},
-            description = "Путь отчета, если не указан формируется сам report. + reportFormat")
+            description = "Вывод в stdout если не указан")
     private @Nullable Path outPath;
 
     @Option(names = "--from", description = "начало границы yyyy-MM-dd", required = false)
@@ -43,21 +45,36 @@ public class Cli implements Callable<Integer> {
     @Option(names = "--to", description = "конец границы yyyy-MM-dd", required = false)
     private @Nullable LocalDate to;
 
+    private final PrintStream out;
+    private final PrintStream err;
+
+    public Cli(PrintStream out, PrintStream err) {
+        this.out = out;
+        this.err = err;
+    }
+
     @Override
     public Integer call() {
         try {
-            Path out = outPath != null ? outPath : Path.of("report." + reportFormat.getExtension());
-            Validator.validateOutput(out, reportFormat);
+            Validator.validateOutput(outPath, reportFormat);
             Validator.validateBorders(from, to);
-            LogStatistic statistic = IncidentRadarService.analyze(paths, from, to);
-            System.out.println(statistic);
+
+            Report report = new Report(IncidentRadarService.analyze(paths, from, to), paths);
+            String formatted = IncidentRadarService.toString(reportFormat, report);
+
+            if (outPath == null) {
+                out.println(formatted);
+                return 0;
+            }
+
+            IncidentRadarService.save(formatted, new File(outPath.toUri()));
             return 0;
 
         } catch (UsageException | InvalidPathException e) {
-            System.err.println(e.getMessage());
+            err.println("Некорректное использование: " + e.getMessage());
             return 2;
         } catch (IOException | UncheckedIOException e) {
-            System.err.println("Ошибка чтения: " + e.getMessage());
+            err.println("Непредвиденная ошибка: " + e.getMessage());
             return 1;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
