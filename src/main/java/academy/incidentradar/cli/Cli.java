@@ -1,7 +1,9 @@
 package academy.incidentradar.cli;
 
+import academy.incidentradar.report.ComparisonReport;
 import academy.incidentradar.report.Report;
 import academy.incidentradar.report.ReportFormat;
+import academy.incidentradar.report.formatters.ComparingReport;
 import academy.incidentradar.service.IncidentRadarService;
 import academy.incidentradar.validation.UsageException;
 import academy.incidentradar.validation.Validator;
@@ -45,6 +47,12 @@ public class Cli implements Callable<Integer> {
     @Option(names = "--to", description = "конец границы yyyy-MM-dd", required = false)
     private @Nullable LocalDate to;
 
+    @Option(names = "--compare-from", description = "начало границы для сравнения периодов")
+    private @Nullable LocalDate compareFrom;
+
+    @Option(names = "--compare-to", description = "конец границы для сравнения периодов")
+    private @Nullable LocalDate compareTo;
+
     private final PrintStream out;
     private final PrintStream err;
 
@@ -58,16 +66,36 @@ public class Cli implements Callable<Integer> {
         try {
             Validator.validateOutput(outPath, reportFormat);
             Validator.validateBorders(from, to);
+            Validator.validateBorders(compareFrom, compareTo);
 
-            Report report = new Report(IncidentRadarService.analyze(paths, from, to), paths);
-            String formatted = IncidentRadarService.toString(reportFormat, report);
+            Report report1 = new Report(IncidentRadarService.analyze(paths, from, to), paths);
+            String formatted1 = IncidentRadarService.toString(reportFormat, report1);
+            Report report2 = null;
+            String compareFormatted = null;
 
-            if (outPath == null) {
-                out.println(formatted);
+            if (compareFrom != null || compareTo != null) {
+                report2 = new Report(IncidentRadarService.analyze(paths, compareFrom, compareTo), paths);
+                ComparisonReport comparisonReport = new ComparisonReport(
+                        String.format("Первый период: %s - %s", from, to),
+                        report1.statistic(),
+                        String.format("Второй период: %s - %s", compareFrom, compareTo),
+                        report2.statistic(),
+                        paths);
+                compareFormatted = ComparingReport.render(comparisonReport);
+                if (outPath == null) {
+                    out.println(compareFormatted);
+                    return 0;
+                }
+                IncidentRadarService.save(compareFormatted, new File(outPath.toUri()));
                 return 0;
             }
 
-            IncidentRadarService.save(formatted, new File(outPath.toUri()));
+            if (outPath == null) {
+                out.println(formatted1);
+                return 0;
+            }
+
+            IncidentRadarService.save(formatted1, new File(outPath.toUri()));
             return 0;
 
         } catch (UsageException | InvalidPathException e) {

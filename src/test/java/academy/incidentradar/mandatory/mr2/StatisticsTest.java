@@ -35,7 +35,7 @@ class StatisticsTest {
                 record(500, "/a", 1),
                 record(500, "/a", 1));
 
-        assertThat(stat.totalRequests()).isEqualTo(6);
+        assertThat(stat.totalRequestsCount()).isEqualTo(6);
         assertThat(stat.codesDistribution()).isEqualTo(Map.of(200, 2, 404, 1, 500, 3));
     }
 
@@ -65,8 +65,8 @@ class StatisticsTest {
     void responseSizeStatistics() {
         LogStatistic stat = statisticOfSizes(100, 200, 300, 400, 500);
 
-        assertThat(stat.averageResponseSize()).isEqualTo(300.0);
-        assertThat(stat.maxResponseSize()).isEqualTo(500);
+        assertThat(stat.average()).isEqualTo(300.0);
+        assertThat(stat.max()).isEqualTo(500);
         assertThat(stat.p95()).isEqualTo(500);
     }
 
@@ -74,9 +74,9 @@ class StatisticsTest {
     @DisplayName("Дробные значения округляются до 2 знаков после запятой")
     void fractionalValuesAreRoundedToTwoDecimals() {
         // 5 / 3 = 1.6666... -> 1.67
-        assertThat(statisticOfSizes(1, 2, 2).averageResponseSize()).isEqualTo(1.67);
+        assertThat(statisticOfSizes(1, 2, 2).average()).isEqualTo(1.67);
         // 4 / 3 = 1.3333... -> 1.33
-        assertThat(statisticOfSizes(1, 1, 2).averageResponseSize()).isEqualTo(1.33);
+        assertThat(statisticOfSizes(1, 1, 2).average()).isEqualTo(1.33);
     }
 
     @Test
@@ -102,9 +102,9 @@ class StatisticsTest {
     void emptyInputGivesZeroStatistics() {
         LogStatistic stat = statistic();
 
-        assertThat(stat.totalRequests()).isZero();
-        assertThat(stat.averageResponseSize()).isZero();
-        assertThat(stat.maxResponseSize()).isZero();
+        assertThat(stat.totalRequestsCount()).isZero();
+        assertThat(stat.average()).isZero();
+        assertThat(stat.max()).isZero();
         assertThat(stat.p95()).isZero();
         assertThat(stat.codesDistribution()).isEmpty();
         assertThat(stat.topResources()).isEmpty();
@@ -115,8 +115,8 @@ class StatisticsTest {
     void zeroSizedResponsesAreCounted() {
         LogStatistic stat = statisticOfSizes(0, 0, 0, 0, 100);
 
-        assertThat(stat.totalRequests()).isEqualTo(5);
-        assertThat(stat.averageResponseSize()).isEqualTo(20.0);
+        assertThat(stat.totalRequestsCount()).isEqualTo(5);
+        assertThat(stat.average()).isEqualTo(20.0);
         assertThat(stat.p95()).isEqualTo(100);
     }
 
@@ -125,8 +125,8 @@ class StatisticsTest {
     void manyRecordsAreSupported() {
         LogStatistic stat = statisticOfSizes(LongStream.rangeClosed(1, 5000).toArray());
 
-        assertThat(stat.totalRequests()).isEqualTo(5000);
-        assertThat(stat.maxResponseSize()).isEqualTo(5000);
+        assertThat(stat.totalRequestsCount()).isEqualTo(5000);
+        assertThat(stat.max()).isEqualTo(5000);
         assertThat(stat.p95()).isEqualTo(4750);
     }
 

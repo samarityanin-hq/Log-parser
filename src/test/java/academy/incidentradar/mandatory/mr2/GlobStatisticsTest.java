@@ -36,7 +36,7 @@ class GlobStatisticsTest {
     void globCoversAllMatchedFiles() throws IOException, InterruptedException {
         LogStatistic stat = statistic(null, null, BOTH_DAYS);
 
-        assertThat(stat.totalRequests()).isEqualTo(3000);
+        assertThat(stat.totalRequestsCount()).isEqualTo(3000);
         assertThat(stat.codesDistribution())
                 .isEqualTo(Map.of(
                         200, 1767, 301, 109, 304, 332, 400, 131, 401, 85, 403, 55, 404, 240, 429, 60, 500, 153, 502,
@@ -54,8 +54,8 @@ class GlobStatisticsTest {
                         "/api/v1/limits",
                         "/static/app.js");
         assertThat(stat.topResources().firstEntry().getValue()).isEqualTo(581);
-        assertThat(stat.averageResponseSize()).isCloseTo(2363.94, within(0.01));
-        assertThat(stat.maxResponseSize()).isEqualTo(10891);
+        assertThat(stat.average()).isCloseTo(2363.94, within(0.01));
+        assertThat(stat.max()).isEqualTo(10891);
         assertThat(stat.p95()).isEqualTo(5450);
     }
 
@@ -64,8 +64,8 @@ class GlobStatisticsTest {
     void narrowGlobReadsOnlyMatchedFile() throws IOException, InterruptedException {
         LogStatistic stat = statistic(null, null, ONLY_DAY_ONE);
 
-        assertThat(stat.totalRequests()).isEqualTo(1500);
-        assertThat(stat.maxResponseSize()).isEqualTo(7734);
+        assertThat(stat.totalRequestsCount()).isEqualTo(1500);
+        assertThat(stat.max()).isEqualTo(7734);
         assertThat(stat.p95()).isEqualTo(5657);
     }
 
@@ -87,8 +87,8 @@ class GlobStatisticsTest {
     void dateFilterAppliesToGlob() throws IOException, InterruptedException {
         LogStatistic stat = statistic(LocalDate.of(2025, 3, 2), null, BOTH_DAYS);
 
-        assertThat(stat.totalRequests()).isEqualTo(1500);
-        assertThat(stat.maxResponseSize()).isEqualTo(10891);
+        assertThat(stat.totalRequestsCount()).isEqualTo(1500);
+        assertThat(stat.max()).isEqualTo(10891);
         assertThat(stat.p95()).isEqualTo(5255);
     }
 

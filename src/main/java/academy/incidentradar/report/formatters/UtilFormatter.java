@@ -1,7 +1,7 @@
 package academy.incidentradar.report.formatters;
 
-public final class CodeStatusFormatter {
-    private CodeStatusFormatter() {}
+public final class UtilFormatter {
+    private UtilFormatter() {}
 
     public static String getStatusName(int code) {
         return switch (code) {
@@ -22,6 +22,7 @@ public final class CodeStatusFormatter {
             case 501 -> "Not Implemented";
             case 502 -> "Bad Gateway";
             case 503 -> "Service Unavailable";
+            case 504 -> "Gateway Timeout";
             default -> "Unknown Status";
         };
     }

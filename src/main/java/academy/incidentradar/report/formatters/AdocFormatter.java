@@ -11,11 +11,11 @@ public final class AdocFormatter implements ReportHandler {
 
         adoc.append("= Статистика логов\n\n")
                 .append("Всего запросов: ")
-                .append(report.statistic().totalRequests())
+                .append(report.statistic().totalRequestsCount())
                 .append("\n\nСредний размер ответа: ")
-                .append(report.statistic().averageResponseSize())
+                .append(report.statistic().average())
                 .append("\n\nМаксимальный размер ответа: ")
-                .append(report.statistic().maxResponseSize())
+                .append(report.statistic().max())
                 .append("\n\np95: ")
                 .append(report.statistic().p95())
                 .append("\n\n== Распределение кодов ответа\n\n");
@@ -29,7 +29,7 @@ public final class AdocFormatter implements ReportHandler {
             adoc.append("| ")
                     .append(code)
                     .append(" ")
-                    .append(CodeStatusFormatter.getStatusName(code))
+                    .append(UtilFormatter.getStatusName(code))
                     .append("\n| ")
                     .append(entry.getValue())
                     .append("\n");
@@ -43,6 +43,36 @@ public final class AdocFormatter implements ReportHandler {
 
         for (Map.Entry<String, Integer> entry :
                 report.statistic().topResources().entrySet()) {
+            adoc.append("| ")
+                    .append(entry.getKey())
+                    .append("\n| ")
+                    .append(entry.getValue())
+                    .append("\n");
+        }
+
+        adoc.append("|===\n\n")
+                .append("== Протоколы передачи данных\n\n")
+                .append("[cols=\"1,1\", options=\"header\"]\n")
+                .append("|===\n")
+                .append("| Протокол | Количество запросов по протоколу\n");
+
+        for (Map.Entry<String, Integer> entry :
+                report.statistic().uniqueProtocols().entrySet()) {
+            adoc.append("| ")
+                    .append(entry.getKey())
+                    .append("\n| ")
+                    .append(entry.getValue())
+                    .append("\n");
+        }
+
+        adoc.append("|===\n\n")
+                .append("== Распределение запросов по дням недели\n\n")
+                .append("[cols=\"1,1\", options=\"header\"]\n")
+                .append("|===\n")
+                .append("| День | Количество запросов\n");
+
+        for (Map.Entry<String, Integer> entry :
+                report.statistic().weekRequestDistribution().entrySet()) {
             adoc.append("| ")
                     .append(entry.getKey())
                     .append("\n| ")

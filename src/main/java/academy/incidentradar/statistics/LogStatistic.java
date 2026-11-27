@@ -3,9 +3,11 @@ package academy.incidentradar.statistics;
 import java.util.SequencedMap;
 
 public record LogStatistic(
-        long totalRequests,
+        long totalRequestsCount,
         SequencedMap<Integer, Integer> codesDistribution,
         SequencedMap<String, Integer> topResources,
-        double averageResponseSize,
-        long maxResponseSize,
+        SequencedMap<String, Integer> uniqueProtocols,
+        SequencedMap<String, Integer> weekRequestDistribution,
+        double average,
+        long max,
         long p95) {}

@@ -2,11 +2,17 @@ package academy.incidentradar.statistics;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.DayOfWeek;
+import java.time.format.TextStyle;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.SequencedMap;
+import java.util.TreeMap;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 // Утиль класс расчета статистики
@@ -17,31 +23,7 @@ public final class StatCalculator {
     private StatCalculator() {}
 
     public static LogStatistic toReport(List<IntermediateResult> logs) {
-        IntermediateResult result = toResult(logs);
-        long totalReq = result.totalRequests();
-        double average = totalReq == 0
-                ? 0.0
-                : BigDecimal.valueOf((double) result.totalResponseSize() / totalReq)
-                        .setScale(2, RoundingMode.HALF_UP)
-                        .doubleValue();
-
-        LinkedHashMap<Integer, Integer> sortedCodes = result.codesDistribution().entrySet().stream()
-                .sorted(Map.Entry.<Integer, Integer>comparingByValue().reversed())
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (e1, e2) -> e1, LinkedHashMap::new));
-
-        return new LogStatistic(
-                totalReq,
-                sortedCodes,
-                calculateTopResources(result.topResources()),
-                average,
-                result.maxResponseSize(),
-                calculateP95(result.sizes(), totalReq));
-    }
-
-    private static IntermediateResult toResult(List<IntermediateResult> logs) {
         long totalRequests = 0;
-        Map<Integer, Integer> codesDistribution = collectCodes(logs);
-        Map<String, Integer> topResources = collectResources(logs);
         long totalResponseSize = 0;
         long maxResponseSize = 0;
         long[] sizes = logs.stream()
@@ -55,29 +37,53 @@ public final class StatCalculator {
                 maxResponseSize = log.maxResponseSize();
             }
         }
+        double average = totalRequests == 0
+                ? 0.0
+                : BigDecimal.valueOf((double) totalResponseSize / totalRequests)
+                        .setScale(2, RoundingMode.HALF_UP)
+                        .doubleValue();
 
-        return new IntermediateResult(
-                totalRequests, codesDistribution, topResources, totalResponseSize, maxResponseSize, sizes);
+        return new LogStatistic(
+                totalRequests,
+                new TreeMap<>(collectMap(logs, IntermediateResult::codesDistribution)),
+                calculateTopResources(collectMap(logs, IntermediateResult::topResources)),
+                new TreeMap<>(collectMap(logs, IntermediateResult::uniqueProtocols)),
+                calculateWeekRequestDistribution(collectMap(logs, IntermediateResult::weekRequestDistribution)),
+                average,
+                maxResponseSize,
+                calculateP95(sizes, totalRequests));
     }
 
-    private static LinkedHashMap<Integer, Integer> collectCodes(List<IntermediateResult> logs) {
-        return logs.stream()
-                .flatMap(l -> l.codesDistribution().entrySet().stream())
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, Integer::sum, LinkedHashMap::new));
-    }
-
-    private static LinkedHashMap<String, Integer> collectResources(List<IntermediateResult> logs) {
-        return logs.stream()
-                .flatMap(l -> l.topResources().entrySet().stream())
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, Integer::sum, LinkedHashMap::new));
+    private static <K> Map<K, Integer> collectMap(
+            List<IntermediateResult> logs, Function<IntermediateResult, Map<K, Integer>> getter) {
+        Map<K, Integer> merged = new HashMap<>();
+        for (IntermediateResult res : logs) {
+            getter.apply(res).forEach((k, count) -> merged.merge(k, count, Integer::sum));
+        }
+        return merged.entrySet().stream()
+                .sorted(Map.Entry.<K, Integer>comparingByValue().reversed())
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (e1, e2) -> e1, LinkedHashMap::new));
     }
 
     // топ 10 ресурсов
     private static SequencedMap<String, Integer> calculateTopResources(Map<String, Integer> rawStats) {
         return rawStats.entrySet().stream()
-                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry::getKey))
                 .limit(MAX_TOP_RESOURCES)
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue, (e1, e2) -> e1, LinkedHashMap::new));
+    }
+
+    private static SequencedMap<String, Integer> calculateWeekRequestDistribution(Map<String, Integer> rawStats) {
+        SequencedMap<String, Integer> ordered = new LinkedHashMap<>();
+        Locale locale = Locale.forLanguageTag("ru");
+        for (DayOfWeek day : DayOfWeek.values()) {
+            String dayName = day.getDisplayName(TextStyle.FULL, locale);
+            Integer count = rawStats.get(dayName);
+            if (count != null) {
+                ordered.put(dayName, count);
+            }
+        }
+        return ordered;
     }
 
     // p95

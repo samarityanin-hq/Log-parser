@@ -10,11 +10,11 @@ public final class MdFormatter implements ReportHandler {
 
         markdown.append("# Статистика логов\n\n")
                 .append("Всего запросов: ")
-                .append(report.statistic().totalRequests())
+                .append(report.statistic().totalRequestsCount())
                 .append("\n\nСредний размер ответа: ")
-                .append(report.statistic().averageResponseSize())
+                .append(report.statistic().average())
                 .append("\n\nМаксимальный размер ответа: ")
-                .append(report.statistic().maxResponseSize())
+                .append(report.statistic().max())
                 .append("\n\np95: ")
                 .append(report.statistic().p95())
                 .append("\n\n## Распределения кодов ответа")
@@ -25,7 +25,7 @@ public final class MdFormatter implements ReportHandler {
                 report.statistic().codesDistribution().entrySet()) {
             int code = entry.getKey();
             markdown.append(
-                    String.format("| %d %s | %d |\n", code, CodeStatusFormatter.getStatusName(code), entry.getValue()));
+                    String.format("| %d %s | %d |\n", code, UtilFormatter.getStatusName(code), entry.getValue()));
         }
 
         markdown.append("## Топ 10 ресурсов")
@@ -36,6 +36,25 @@ public final class MdFormatter implements ReportHandler {
                 report.statistic().topResources().entrySet()) {
             markdown.append(String.format("| %s | %d |\n", entry.getKey(), entry.getValue()));
         }
+
+        markdown.append("## Протоколы передачи данных")
+                .append("\n\n| Протокол | Количество запросов по протоколу |\n")
+                .append("| :--- | :--- |\n");
+
+        for (Map.Entry<String, Integer> entry :
+                report.statistic().uniqueProtocols().entrySet()) {
+            markdown.append(String.format("| %s | %d |\n", entry.getKey(), entry.getValue()));
+        }
+
+        markdown.append("## Распределение запросов по дням недели")
+                .append("\n\n| День | Количество запросов |\n")
+                .append("| :--- | :--- |\n");
+
+        for (Map.Entry<String, Integer> entry :
+                report.statistic().weekRequestDistribution().entrySet()) {
+            markdown.append(String.format("| %s | %d |\n", entry.getKey(), entry.getValue()));
+        }
+
         markdown.append("\n ## Использованные файлы\n\n");
 
         for (String f : report.files()) {

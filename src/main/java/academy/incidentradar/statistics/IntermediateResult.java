@@ -6,6 +6,8 @@ public record IntermediateResult(
         long totalRequests,
         Map<Integer, Integer> codesDistribution,
         Map<String, Integer> topResources,
+        Map<String, Integer> uniqueProtocols,
+        Map<String, Integer> weekRequestDistribution,
         long totalResponseSize,
         long maxResponseSize,
         long[] sizes) {}
