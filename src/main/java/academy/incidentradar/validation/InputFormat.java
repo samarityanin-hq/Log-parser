@@ -1,14 +1,8 @@
 package academy.incidentradar.validation;
 
 public enum InputFormat {
-    LOG("log"),
-    TXT("txt");
-
-    private final String extension;
-
-    InputFormat(String extension) {
-        this.extension = extension;
-    }
+    LOG,
+    TXT;
 
     public static InputFormat parse(String format) {
         format = format.trim().toLowerCase();

@@ -4,11 +4,34 @@ import academy.incidentradar.report.Report;
 import java.util.Map;
 
 public final class AdocFormatter implements ReportHandler {
-
     @Override
     public String render(Report report) {
         StringBuilder adoc = new StringBuilder();
+        appendSummary(report, adoc);
+        appendStatusSection(report, adoc);
+        appendMapSection(
+                adoc,
+                "Топ 10 ресурсов",
+                "Ресурс",
+                "Количество запросов",
+                report.statistic().topResources());
+        appendMapSection(
+                adoc,
+                "Протоколы передачи данных",
+                "Протокол",
+                "Количество запросов по протоколу",
+                report.statistic().uniqueProtocols());
+        appendMapSection(
+                adoc,
+                "Распределение запросов по дням недели",
+                "День",
+                "Количество запросов",
+                report.statistic().weekRequestDistribution());
+        appendFilesSection(report, adoc);
+        return adoc.toString();
+    }
 
+    private static void appendSummary(Report report, StringBuilder adoc) {
         adoc.append("= Статистика логов\n\n")
                 .append("Всего запросов: ")
                 .append(report.statistic().totalRequestsCount())
@@ -17,11 +40,11 @@ public final class AdocFormatter implements ReportHandler {
                 .append("\n\nМаксимальный размер ответа: ")
                 .append(report.statistic().max())
                 .append("\n\np95: ")
-                .append(report.statistic().p95())
-                .append("\n\n== Распределение кодов ответа\n\n");
+                .append(report.statistic().p95());
+    }
 
-        adoc.append("[cols=\"1,1\", options=\"header\"]\n").append("|===\n").append("| Код ответа | Количество\n");
-
+    private static void appendStatusSection(Report report, StringBuilder adoc) {
+        appendTableHeader(adoc, "Распределение кодов ответа", "Код ответа", "Количество");
         for (Map.Entry<Integer, Integer> entry :
                 report.statistic().codesDistribution().entrySet()) {
             int code = entry.getKey();
@@ -34,58 +57,36 @@ public final class AdocFormatter implements ReportHandler {
                     .append(entry.getValue())
                     .append("\n");
         }
+        adoc.append("|===\n\n");
+    }
 
-        adoc.append("|===\n\n")
-                .append("== Топ 10 ресурсов\n\n")
-                .append("[cols=\"1,1\", options=\"header\"]\n")
-                .append("|===\n")
-                .append("| Ресурс | Количество запросов\n");
-
-        for (Map.Entry<String, Integer> entry :
-                report.statistic().topResources().entrySet()) {
+    private static void appendMapSection(
+            StringBuilder adoc, String title, String keyHeader, String valueHeader, Map<String, Integer> values) {
+        appendTableHeader(adoc, title, keyHeader, valueHeader);
+        for (Map.Entry<String, Integer> entry : values.entrySet()) {
             adoc.append("| ")
                     .append(entry.getKey())
                     .append("\n| ")
                     .append(entry.getValue())
                     .append("\n");
         }
+        adoc.append("|===\n\n");
+    }
 
-        adoc.append("|===\n\n")
-                .append("== Протоколы передачи данных\n\n")
-                .append("[cols=\"1,1\", options=\"header\"]\n")
-                .append("|===\n")
-                .append("| Протокол | Количество запросов по протоколу\n");
-
-        for (Map.Entry<String, Integer> entry :
-                report.statistic().uniqueProtocols().entrySet()) {
-            adoc.append("| ")
-                    .append(entry.getKey())
-                    .append("\n| ")
-                    .append(entry.getValue())
-                    .append("\n");
-        }
-
-        adoc.append("|===\n\n")
-                .append("== Распределение запросов по дням недели\n\n")
-                .append("[cols=\"1,1\", options=\"header\"]\n")
-                .append("|===\n")
-                .append("| День | Количество запросов\n");
-
-        for (Map.Entry<String, Integer> entry :
-                report.statistic().weekRequestDistribution().entrySet()) {
-            adoc.append("| ")
-                    .append(entry.getKey())
-                    .append("\n| ")
-                    .append(entry.getValue())
-                    .append("\n");
-        }
-
-        adoc.append("|===\n\n").append("== Использованные файлы\n\n");
-
+    private static void appendFilesSection(Report report, StringBuilder adoc) {
+        adoc.append("== Использованные файлы\n\n");
         for (String file : report.files()) {
             adoc.append("* ").append(file).append("\n");
         }
+    }
 
-        return adoc.toString();
+    private static void appendTableHeader(StringBuilder adoc, String title, String keyHeader, String valueHeader) {
+        adoc.append("== ")
+                .append(title)
+                .append("\n\n[cols=\"1,1\", options=\"header\"]\n|===\n| ")
+                .append(keyHeader)
+                .append(" | ")
+                .append(valueHeader)
+                .append("\n");
     }
 }

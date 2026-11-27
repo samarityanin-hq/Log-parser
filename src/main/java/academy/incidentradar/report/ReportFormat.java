@@ -25,7 +25,7 @@ public enum ReportFormat {
         format = format.trim().toLowerCase();
         int dotIndex = format.lastIndexOf(".");
         String ext = (dotIndex == -1) ? format : format.substring(dotIndex + 1);
-        if (!ext.equals("json") && !ext.equals("md") && !ext.equals("adoc")) {
+        if (!"json".equals(ext) && !"md".equals(ext) && !"adoc".equals(ext)) {
             throw new UsageException("Неизвестный формат файла: " + ext);
         }
     }
